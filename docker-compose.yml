@@ -1,0 +1,59 @@
+services:
+  mysql:
+    image: mysql:8.0
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: cloudwing
+      MYSQL_USER: cw
+      MYSQL_PASSWORD: cw_secret
+    ports:
+      - "3306:3306"
+    volumes:
+      - cw_mysql:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+  api:
+    build: ./api
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    environment:
+      NODE_ENV: production
+      APP_NAME: CloudWing
+      APP_URL: http://localhost:8080
+      API_URL: http://localhost:8080
+      API_PORT: "3000"
+      API_PREFIX: api/v1
+      DATABASE_URL: mysql://cw:cw_secret@mysql:3306/cloudwing
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      JWT_ACCESS_SECRET: change_me_access_secret_32bytes_min
+      JWT_REFRESH_SECRET: change_me_refresh_secret_32bytes_min
+      JWT_ACCESS_EXPIRES: 15m
+      JWT_REFRESH_EXPIRES: 7d
+      APP_ENCRYPTION_KEY: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+      MOCK_PAY_ENABLED: "true"
+    ports:
+      - "3000:3000"
+
+  web:
+    build: ./web
+    depends_on:
+      - api
+    ports:
+      - "8080:80"
+
+volumes:
+  cw_mysql:
