@@ -1,0 +1,17 @@
+node_modules
+dist
+build
+coverage
+.env
+.env.local
+*.log
+.DS_Store
+.idea
+.vscode
+uploads
+data
+web/dist
+api/dist
+api/generated
+*.tsbuildinfo
+.turbo
